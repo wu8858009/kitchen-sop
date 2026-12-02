@@ -634,6 +634,9 @@ select { max-width: 100%; }
 .inv-table td.st { border-right-style: dashed; }
 .inv-table thead th.st { min-width: 46px; }
 .inv-table thead th.st i { display: block; font-style: normal; font-size: .7rem; opacity: .8; }
+.inv-table td.tot { padding: 0 6px; min-width: 64px; white-space: nowrap; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--accent-soft) 25%, transparent); }
+.inv-table thead th.tot { min-width: 64px; }
+.inv-print .ip-tot { display: block; font-size: 7.5pt; color: #9a3412; font-weight: 700; }
 .inv-table td.st input::placeholder { color: var(--muted); opacity: .45; font-size: .8rem; }
 @page inv { size: A4 landscape; margin: 8mm; }
 @media print { .inv-page .print-only { display: block; } }
@@ -681,8 +684,11 @@ select { max-width: 100%; }
   .inv-table tbody .nm small { display: block; font-size: .72rem; font-weight: 400; color: var(--muted); }
   /* 單日：品名＋盤點＋訂貨，一畫面看完 */
   .inv-table.one { width: 100%; min-width: 0; table-layout: fixed; }
-  .inv-table.one col.v { width: 17%; }
-  .inv-table.one col.v.st { width: 15%; }
+  .inv-table.one col.v { width: 16%; }
+  .inv-table.one col.v.st { width: 12%; }
+  .inv-table.one col.v.tot { width: 17%; }
+  .inv-table.one td.tot { min-width: 0; padding: 0 2px; font-size: .85rem; white-space: normal; }
+  .inv-table.one thead th.tot { min-width: 0; }
   .inv-table.one .nm { min-width: 0; }
   .inv-table.one input { min-width: 0; min-height: 46px; }
   .inv-table.one thead th { background: var(--card); }
