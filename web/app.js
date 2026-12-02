@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const U = window.KUnits;
-  const APP_VERSION = '2.13.1';
+  const APP_VERSION = '2.13.0';
   const IS_DESKTOP = /[?&]desktop=1\b/.test(location.search);
 
   const $ = (s, el = document) => el.querySelector(s);
@@ -2143,18 +2143,7 @@
   }
   // 訂貨量：自己填的優先，沒填就用建議量（0 不算）
   const invOrd = (wk, x, i) => { const v = (invRow(wk, x.id)[i * 2 + 1] || '').trim(), s = invSug(wk, x, i); return v || (s && s !== '0' ? s : ''); };
-  // 盤點合計：斤、g、包加總後換成品項單位；包沒寫規格重量時顯示「?」
-  const invStockTxt = (x, raw) => { if (!String(raw || '').trim()) return ''; const v = invStock(x, raw); return v == null ? '?' : U.fmtNum(+v.toFixed(2)) + x.unit; };
-  function invTot(x, i) {
-    const raw = invRow(invWeek, x.id)[i * 2], t = invStockTxt(x, raw);
-    return { t, tip: !t ? '' : t === '?' ? '規格沒寫每包多重，無法合計（例如 1kg、5斤）' : `${raw} ＝ ${t}` };
-  }
-  const invTotTd = (x, i, td) => { const o = invTot(x, i); return `<td class="tot ${i === td ? 'today' : ''}" data-tot="${esc(x.id)}.${i}" title="${esc(o.tip)}">${esc(o.t)}</td>`; };
   function invRefreshSug() {
-    $$('#app td[data-tot]').forEach(el => {
-      const [id, i] = el.dataset.tot.split('.'), x = db.inv.items.find(y => y.id === id);
-      if (x) { const o = invTot(x, +i); el.textContent = o.t; el.title = o.tip; }
-    });
     $$('#app input[data-inv]').forEach(el => {
       const [id, k] = el.dataset.inv.split('.'), x = db.inv.items.find(y => y.id === id);
       if (x && el.dataset.inv.split('.').length === 2 && +k % 2) { const h = invHint(invWeek, x, (+k - 1) / 2); el.placeholder = h.ph; el.title = h.tip; }
@@ -2165,16 +2154,16 @@
     const today = new Date(), thisWeek = weekOf(today), td = invWeek === thisWeek ? (today.getDay() + 6) % 7 : -1;
     const day = invDayNow(), days = day < 0 ? [0, 1, 2, 3, 4, 5, 6] : [day];
     const items = db.inv.items.filter(invOn), ph = phoneMq.matches;
-    const head = days.map(i => `<th colspan="5" class="${i === td ? 'today' : ''}">星期${INV_DAYS[i]}<small>${mdOf(invDate(invWeek, i))}</small></th>`).join('');
-    const sub = days.map(i => INV_ST.map(([, u], n) => `<th class="st ${n ? '' : 'st0'} ${i === td ? 'today' : ''}">${n ? '' : '<i>盤點</i>'}${u}</th>`).join('') + `<th class="tot ${i === td ? 'today' : ''}">合計</th><th class="${i === td ? 'today' : ''}">訂貨</th>`).join('');
+    const head = days.map(i => `<th colspan="4" class="${i === td ? 'today' : ''}">星期${INV_DAYS[i]}<small>${mdOf(invDate(invWeek, i))}</small></th>`).join('');
+    const sub = days.map(i => INV_ST.map(([, u], n) => `<th class="st ${n ? '' : 'st0'} ${i === td ? 'today' : ''}">${n ? '' : '<i>盤點</i>'}${u}</th>`).join('') + `<th class="${i === td ? 'today' : ''}">訂貨</th>`).join('');
     const revA = invRow(invWeek, '_rev');
-    const rev = days.map(i => `<th colspan="5" class="${i === td ? 'today' : ''}"><input data-inv="_rev.${i * 2}" value="${esc(revA[i * 2] || '')}" inputmode="decimal" autocomplete="off" placeholder="營業額" aria-label="星期${INV_DAYS[i]}預估營業額"></th>`).join('');
+    const rev = days.map(i => `<th colspan="4" class="${i === td ? 'today' : ''}"><input data-inv="_rev.${i * 2}" value="${esc(revA[i * 2] || '')}" inputmode="decimal" autocomplete="off" placeholder="營業額" aria-label="星期${INV_DAYS[i]}預估營業額"></th>`).join('');
     const rows = items.map(x => {
       const a = invRow(invWeek, x.id);
       const side = ph ? `<th class="nm">${esc(x.name)}<small>${[x.unit, x.code].filter(Boolean).map(esc).join(' · ')}</small></th>`
         : `<th class="nm">${esc(x.name)}</th><td class="code"><input data-inv="${esc(x.id)}.c" value="${esc(x.code)}" autocomplete="off" placeholder="—" aria-label="${esc(x.name)} 品號"></td><td class="u">${esc(x.unit)}</td>`;
       return `<tr>${side}${days.map(i => { const o = invSplit(x, a[i * 2]); return INV_ST.map(([k, u], n) =>
-        `<td class="st ${n ? '' : 'st0'} ${i === td ? 'today' : ''}"><input data-inv="${esc(x.id)}.${i * 2}.${k}" value="${esc(o[k])}" placeholder="${u}" inputmode="decimal" autocomplete="off" aria-label="${esc(x.name)} 星期${INV_DAYS[i]}盤點 ${u}"></td>`).join('') + invTotTd(x, i, td) +
+        `<td class="st ${n ? '' : 'st0'} ${i === td ? 'today' : ''}"><input data-inv="${esc(x.id)}.${i * 2}.${k}" value="${esc(o[k])}" placeholder="${u}" inputmode="decimal" autocomplete="off" aria-label="${esc(x.name)} 星期${INV_DAYS[i]}盤點 ${u}"></td>`).join('') +
         `<td class="ord ${i === td ? 'today' : ''}"><input data-inv="${esc(x.id)}.${i * 2 + 1}" value="${esc(a[i * 2 + 1] || '')}"${(h => ` placeholder="${h.ph}" title="${esc(h.tip)}"`)(invHint(invWeek, x, i))} inputmode="decimal" autocomplete="off" aria-label="${esc(x.name)} 星期${INV_DAYS[i]}訂貨"></td>`; }).join('')}</tr>`;
     }).join('');
     return `<div class="page inv-page">
@@ -2190,11 +2179,11 @@
       </div>
       <div class="chips inv-days no-print">${[[-2, '今天'], [-1, '整週'], ...INV_DAYS.map((d, i) => [i, d])].map(([v, l]) => `<button class="chip ${invDay === v ? 'on' : ''} ${v === td ? 'now' : ''}" data-act="inv-day" data-v="${v}">${l}${ph && v >= 0 ? `<small>${mdOf(invDate(invWeek, v))}</small>` : ''}</button>`).join('')}</div>
       ${items.length ? `<div class="inv-wrap no-print"><table class="inv-table ${day < 0 ? 'week' : 'one'}">
-        ${ph && day >= 0 ? '<colgroup><col><col class="v st"><col class="v st"><col class="v st"><col class="v tot"><col class="v"></colgroup>' : ''}
+        ${ph && day >= 0 ? '<colgroup><col><col class="v st"><col class="v st"><col class="v st"><col class="v"></colgroup>' : ''}
         <thead><tr class="rev"><th ${ph ? '' : 'colspan="3"'} class="nm">${ph ? (day < 0 ? '營業額' : '預估營業額') : '預估營業額（元）'}</th>${rev}</tr>
         ${ph && day >= 0 ? `<tr class="sub"><th class="nm">材料</th>${sub}</tr>` : `<tr class="days"><th rowspan="2" class="nm">材料${ph ? '' : '名稱'}</th>${ph ? '' : '<th rowspan="2" class="code">品號</th><th rowspan="2" class="u">單位</th>'}${head}</tr><tr class="sub">${sub}</tr>`}</thead>
         <tbody>${rows}</tbody></table></div>
-        ${(h => (ph ? `<details class="hint no-print"><summary>填寫說明</summary>${h}</details>` : `<p class="hint no-print">${h}</p>`))('輸入後自動儲存；按 Enter 跳到下一個品項。盤點分<b>斤、g、包</b>三格，照實際填，可以混著填（例如 2 斤 + 300 g + 1 包），「合計」欄會自動加總換成品項單位；用到「包」的品項，在「編輯品項」的規格寫每包多重（例如 1kg、5斤）才算得出建議量。訂貨格會用<b class="sug-c">橘色</b>顯示建議量：隔天預估營業額 ÷ 1 萬 × 萬元使用量 − 庫存。萬元使用量在「編輯品項」填（照品項單位，和叫貨系統報表相同）；自己輸入訂貨量就以你填的為準。')}`
+        ${(h => (ph ? `<details class="hint no-print"><summary>填寫說明</summary>${h}</details>` : `<p class="hint no-print">${h}</p>`))('輸入後自動儲存；按 Enter 跳到下一個品項。盤點分<b>斤、g、包</b>三格，照實際填，可以混著填（例如 2 斤 + 300 g + 1 包），會自動加總換成品項單位；用到「包」的品項，在「編輯品項」的規格寫每包多重（例如 1kg、5斤）才算得出建議量。訂貨格會用<b class="sug-c">橘色</b>顯示建議量：隔天預估營業額 ÷ 1 萬 × 萬元使用量 − 庫存。萬元使用量在「編輯品項」填（照品項單位，和叫貨系統報表相同）；自己輸入訂貨量就以你填的為準。')}`
         : '<div class="empty no-print"><p>還沒有品項。</p><button class="btn primary" data-act="inv-items">＋ 加入品項</button></div>'}
       <div class="print-only" id="invPrint"></div>
     </div>`;
@@ -2219,7 +2208,7 @@
         ${rev.some(Boolean) ? `<tr class="ip-rev"><th colspan="3" class="nm">預估營業額</th>${INV_DAYS.map((d, i) => `<th colspan="2" class="ds${we(i)}">${revTxt(rev[i * 2])}</th>`).join('')}</tr>` : ''}
         <tr class="ip-days"><th rowspan="2" class="nm">材料名稱</th><th rowspan="2" class="cd">品號</th><th rowspan="2" class="u">單位</th>${INV_DAYS.map((d, i) => `<th colspan="2" class="ds${we(i)}">星期${d}<small>${mdOf(invDate(wk, i))}</small></th>`).join('')}</tr>
         <tr class="ip-sub">${INV_DAYS.map((d, i) => `<th class="ds${we(i)}">盤點</th><th class="od${we(i)}">訂貨</th>`).join('')}</tr></thead>
-      <tbody>${items.map(x => `<tr><th class="nm">${esc(x.name)}</th><td class="cd">${esc(x.code)}</td><td class="u">${esc(x.unit)}</td>${INV_DAYS.map((d, i) => `<td class="ds">${esc(a(x.id)[i * 2] || '')}${(t => (t && t !== '?' && /\s/.test(String(a(x.id)[i * 2]).trim()) ? `<small class="ip-tot">＝${esc(t)}</small>` : ''))(invStockTxt(x, a(x.id)[i * 2]))}</td><td class="od">${esc(invOrd(wk, x, i))}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <tbody>${items.map(x => `<tr><th class="nm">${esc(x.name)}</th><td class="cd">${esc(x.code)}</td><td class="u">${esc(x.unit)}</td>${INV_DAYS.map((d, i) => `<td class="ds">${esc(a(x.id)[i * 2] || '')}</td><td class="od">${esc(invOrd(wk, x, i))}</td>`).join('')}</tr>`).join('')}</tbody></table>
       <div class="ip-foot"><span>共 ${items.length} 項　訂貨欄沒填時印出建議量（隔天預估營業額 × 萬元使用量 − 庫存）</span><span>主管簽核<i class="ip-line"></i></span></div></div>`;
   }
   async function buildInvPdf(wk) {
